@@ -1,0 +1,22 @@
+# Manual check that GitHub-hosted runners can reach the Pivulo API (no firewall challenge).
+# Logs of public repositories are public: this prints only a count, never database names.
+name: Smoke test against Pivulo
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: List databases with a read-only key
+        env:
+          PIVULO_API_KEY: ${{ secrets.PIVULO_SMOKE_API_KEY }}
+        run: |
+          node bin/pivulo.mjs databases --json > out.json
+          node -e "console.log('databases visible:', JSON.parse(require('fs').readFileSync('out.json','utf8')).databases.length)"
+          rm out.json

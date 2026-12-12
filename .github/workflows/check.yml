@@ -1,0 +1,25 @@
+name: Check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --check bin/pivulo.mjs
+      - run: node bin/pivulo.mjs --version
+      - run: node bin/pivulo.mjs help
+      - name: A missing API key is a usage error (exit 3)
+        run: |
+          set +e
+          node bin/pivulo.mjs databases
+          test $? -eq 3
