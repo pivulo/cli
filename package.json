@@ -1,6 +1,6 @@
 {
   "name": "pivulo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Pivulo CLI: start database restore tests and wait for the result, from a terminal or CI.",
   "type": "module",
   "bin": {
@@ -23,5 +23,16 @@
   "bugs": {
     "url": "https://github.com/pivulo/cli/issues"
   },
-  "keywords": ["backup", "restore", "restore-test", "database", "ci", "soc2", "postgresql", "mysql", "mongodb", "redis"]
+  "keywords": [
+    "backup",
+    "restore",
+    "restore-test",
+    "database",
+    "ci",
+    "soc2",
+    "postgresql",
+    "mysql",
+    "mongodb",
+    "redis"
+  ]
 }
