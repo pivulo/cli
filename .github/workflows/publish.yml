@@ -1,4 +1,5 @@
-# Publishes to npm when a GitHub release is published. Uses npm trusted publishing (OIDC): no npm token is stored.
+# Stages a new version on npm when a GitHub release is published (trusted publishing, OIDC: no npm token is stored).
+# The version goes live only after an owner approves it under Staged Packages on npmjs.com.
 name: Publish to npm
 on:
   release:
@@ -16,4 +17,4 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - run: node --check bin/pivulo.mjs
-      - run: npm publish --provenance --access public
+      - run: npm stage publish --access public
