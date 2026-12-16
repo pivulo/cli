@@ -2,6 +2,7 @@
 // Pivulo CLI: start database restore tests and wait for the result, from a terminal or CI.
 // No dependencies. Node 18 or newer. Docs: https://www.pivulo.dev/docs/cli
 import { appendFileSync, readFileSync } from 'node:fs';
+import { runMcp } from './mcp.mjs';
 
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const DEFAULT_API_URL = 'https://www.pivulo.dev/api/v1';
@@ -21,6 +22,7 @@ Usage:
   pivulo databases                     List your databases
   pivulo test <database> [--wait]      Start a restore test (database name or ID)
   pivulo run <test-id>                 Show a test and its checks
+  pivulo mcp                           Run as an MCP server for AI assistants (stdio)
 
 Options:
   --wait                Wait for the result and exit with its status
@@ -271,6 +273,7 @@ async function main() {
     console.log(HELP);
     return EXIT.usage;
   }
+  if (command === 'mcp') return runMcp({ opts, api, resolveDatabase, version: VERSION, CliError, UUID });
   if (!opts.apiKey) throw new CliError('Set PIVULO_API_KEY (or pass --api-key). Create a key in Pivulo under Settings > API keys.', EXIT.usage);
   if (!opts.apiKey.startsWith('pvk_')) throw new CliError('The API key should start with pvk_. Create one in Pivulo under Settings > API keys.', EXIT.usage);
   if (command === 'databases') return cmdDatabases(opts);

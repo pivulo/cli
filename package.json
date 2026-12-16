@@ -1,7 +1,7 @@
 {
   "name": "pivulo",
-  "version": "1.0.1",
-  "description": "Pivulo CLI: start database restore tests and wait for the result, from a terminal or CI.",
+  "version": "1.1.0",
+  "description": "Pivulo CLI and MCP server: start database restore tests and read the results from a terminal, CI or an AI assistant.",
   "type": "module",
   "bin": {
     "pivulo": "bin/pivulo.mjs"
@@ -33,6 +33,8 @@
     "postgresql",
     "mysql",
     "mongodb",
-    "redis"
+    "redis",
+    "mcp",
+    "model-context-protocol"
   ]
 }
