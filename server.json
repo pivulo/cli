@@ -1,0 +1,32 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.pivulo/pivulo",
+  "title": "Pivulo",
+  "description": "Read database restore test results from Pivulo and start restore tests from your AI assistant.",
+  "websiteUrl": "https://www.pivulo.dev/docs/mcp",
+  "repository": {
+    "url": "https://github.com/pivulo/cli",
+    "source": "github"
+  },
+  "version": "1.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "pivulo",
+      "version": "1.1.1",
+      "runtimeHint": "npx",
+      "transport": { "type": "stdio" },
+      "packageArguments": [{ "type": "positional", "value": "mcp" }],
+      "environmentVariables": [
+        {
+          "name": "PIVULO_API_KEY",
+          "description": "Pivulo API key (pvk_...) from Settings > API keys. A Read only key is enough to read results.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
