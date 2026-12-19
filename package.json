@@ -1,6 +1,6 @@
 {
   "name": "pivulo",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "mcpName": "io.github.pivulo/pivulo",
   "description": "Pivulo CLI and MCP server: start database restore tests and read the results from a terminal, CI or an AI assistant.",
   "type": "module",

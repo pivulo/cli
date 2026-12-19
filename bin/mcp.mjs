@@ -68,8 +68,17 @@ const TOOLS = [
     title: 'Start a restore test',
     description:
       'Starts a restore test of one database. Needs an API key with "Read and run tests". If a test is already queued or running for that database, returns that test instead of starting another. ' +
-      'Counts toward the plan\'s manual tests per 24 hours. Does not wait for the result: call get_run with the returned test ID later.',
-    inputSchema: { type: 'object', properties: { database: DATABASE_ARG }, required: ['database'], additionalProperties: false },
+      'Counts toward the plan\'s manual tests per 24 hours. Does not wait for the result: call get_run with the returned test ID later. ' +
+      'Optional recovery_target (ISO 8601 with a time zone) starts a point-in-time test of a pgBackRest or WAL-G backup: it restores the newest backup that finished before that time and stops at the last transaction at or before it.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        database: DATABASE_ARG,
+        recovery_target: { type: 'string', format: 'date-time', description: 'Optional. Point in time to recover to, ISO 8601 with a time zone, such as 2026-12-17T07:32:36Z. pgBackRest and WAL-G only.' },
+      },
+      required: ['database'],
+      additionalProperties: false,
+    },
     annotations: { title: 'Start a restore test', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
 ];
@@ -110,7 +119,15 @@ async function callTool(name, args, deps) {
   }
   if (name === 'start_restore_test') {
     const db = await resolveDatabase(opts, text('database'));
-    return api(opts, 'POST', `/databases/${db.id}/runs`);
+    let payload;
+    if (a.recovery_target !== undefined) {
+      const t = text('recovery_target');
+      const ms = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/.test(t) ? Date.parse(t) : NaN;
+      if (Number.isNaN(ms)) throw new CliError('"recovery_target" must be an ISO 8601 time with a time zone, such as 2026-12-17T07:32:36Z.');
+      if (ms > Date.now()) throw new CliError('"recovery_target" cannot be in the future.');
+      payload = { recovery_target: t };
+    }
+    return api(opts, 'POST', `/databases/${db.id}/runs`, payload);
   }
   throw new CliError(`Unknown tool ${name}.`);
 }

@@ -27,6 +27,7 @@ Usage:
 Options:
   --wait                Wait for the result and exit with its status
   --timeout <time>      Longest wait, such as 90s, 30m or 2h (default 30m; a number alone means minutes)
+  --recovery-target <time>  Point-in-time test of a pgBackRest or WAL-G backup, such as 2026-12-17T07:32:36Z
   --json                Print JSON instead of text
   --api-key <key>       API key (default: the PIVULO_API_KEY environment variable)
   --api-url <url>       API address (default: PIVULO_API_URL or ${DEFAULT_API_URL})
@@ -53,6 +54,7 @@ function parseArgs(argv) {
     help: false,
     version: false,
     timeout: '30m',
+    recoveryTarget: '',
     apiKey: process.env.PIVULO_API_KEY ?? '',
     apiUrl: process.env.PIVULO_API_URL || DEFAULT_API_URL,
   };
@@ -72,6 +74,7 @@ function parseArgs(argv) {
     if (arg === '--wait') opts.wait = true;
     else if (arg === '--json') opts.json = true;
     else if (arg === '--timeout') opts.timeout = value();
+    else if (arg === '--recovery-target') opts.recoveryTarget = value();
     else if (arg === '--api-key') opts.apiKey = value();
     else if (arg === '--api-url') opts.apiUrl = value();
     else if (arg === '-h' || arg === '--help') opts.help = true;
@@ -88,6 +91,15 @@ function parseDuration(text) {
   const ms = Number(m[1]) * { s: 1000, m: 60_000, h: 3_600_000 }[(m[2] ?? 'm').toLowerCase()];
   if (ms < 10_000 || ms > 6 * 3_600_000) throw new CliError('--timeout must be between 10s and 6h.', EXIT.usage);
   return ms;
+}
+
+const TARGET_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+function parseTarget(text) {
+  const ms = TARGET_RE.test(text) ? Date.parse(text) : NaN;
+  if (Number.isNaN(ms)) throw new CliError('--recovery-target must be an ISO 8601 time with a time zone, such as 2026-12-17T07:32:36Z.', EXIT.usage);
+  if (ms > Date.now()) throw new CliError('--recovery-target cannot be in the future.', EXIT.usage);
+  return text;
 }
 
 function formatDuration(ms) {
@@ -113,14 +125,20 @@ function errorCode(status, code) {
   return EXIT.error;
 }
 
-async function api(opts, method, path) {
+async function api(opts, method, path, payload) {
   const url = `${opts.apiUrl.replace(/\/+$/, '')}${path}`;
   for (let attempt = 1; ; attempt++) {
     let res;
     try {
       res = await fetch(url, {
         method,
-        headers: { Authorization: `Bearer ${opts.apiKey}`, Accept: 'application/json', 'User-Agent': `pivulo-cli/${VERSION} node/${process.versions.node}` },
+        headers: {
+          Authorization: `Bearer ${opts.apiKey}`,
+          Accept: 'application/json',
+          'User-Agent': `pivulo-cli/${VERSION} node/${process.versions.node}`,
+          ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
         signal: AbortSignal.timeout(30_000),
       });
     } catch (err) {
@@ -186,6 +204,7 @@ function printRun(run) {
     for (const c of run.checks ?? []) if (!c.passed && c.severity !== 'info') console.log(`  FAIL ${c.name}: ${c.detail}`);
     if (run.error) console.log(`  Error: ${run.error}`);
   }
+  if (run.recovery_target) console.log(`Recovery target: ${run.recovery_target}`);
   console.log(`Report: ${run.report_url}`);
   if (run.verify_url) console.log(`Verify: ${run.verify_url}`);
 }
@@ -211,11 +230,12 @@ async function cmdDatabases(opts) {
 async function cmdTest(opts, ref) {
   if (!ref) throw new CliError('Name the database to test: pivulo test "<name or ID>"', EXIT.usage);
   const timeoutMs = opts.wait ? parseDuration(opts.timeout) : 0;
+  const target = opts.recoveryTarget ? parseTarget(opts.recoveryTarget) : null;
   const db = await resolveDatabase(opts, ref);
-  const started = await api(opts, 'POST', `/databases/${db.id}/runs`);
+  const started = await api(opts, 'POST', `/databases/${db.id}/runs`, target ? { recovery_target: target } : undefined);
   let run = started.run;
   const name = run.database?.name ?? ref;
-  if (!opts.json) log(started.created ? `Started test ${run.id} for "${name}".` : `A test for "${name}" was already ${run.status}; following test ${run.id}.`);
+  if (!opts.json) log(started.created ? `Started ${target ? `point-in-time test (to ${target})` : 'test'} ${run.id} for "${name}".` : `A test for "${name}" was already ${run.status}; following test ${run.id}.`);
 
   if (!opts.wait) {
     githubReport(run);
